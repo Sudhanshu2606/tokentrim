@@ -18,6 +18,21 @@ import {
   Cell,
 } from "recharts";
 
+const MODEL_PROVIDER_MAP: Record<string, string> = {
+  "gpt-4o": "openai",
+  "gpt-4o-mini": "openai",
+  "claude-sonnet-5.5": "anthropic",
+  "claude-haiku-5.5": "anthropic",
+  "gemini-2.5-pro": "google",
+  "gemini-2.5-flash": "google",
+  "mistral-large-4": "mistral",
+  "mistral-small-4": "mistral",
+  "deepseek-v4-pro": "deepseek",
+  "deepseek-flash": "deepseek",
+  "llama-3.3-70b-versatile": "groq",
+  "llama-3.1-8b-instant": "groq",
+};
+
 export default function Home() {
   const [aiText, setAiText] = useState("");
   const [isAiLoading, setIsAiLoading] = useState(false);
@@ -60,12 +75,14 @@ export default function Home() {
       const data = await res.json();
       if (data.lines && data.lines.length > 0) {
         const firstLine = data.lines[0];
-        let safeModel = firstLine.model || "gpt-4o";
+        let safeModel = (firstLine.model || "gpt-4o").toLowerCase();
         if (safeModel === "gpt-4" || safeModel === "gpt-3.5-turbo")
           safeModel = "gpt-4o";
+
         setFormData({
           ...formData,
-          model: safeModel.toLowerCase(),
+          model: safeModel,
+          provider: (MODEL_PROVIDER_MAP[safeModel] || "openai") as any,
           requestsPerMonth: firstLine.requestsPerMonth || 10000,
           avgInputTokens: firstLine.avgInputTokens || 1000,
           avgOutputTokens: firstLine.avgOutputTokens || 500,
@@ -83,7 +100,12 @@ export default function Home() {
 
   const handleCalculate = () => {
     try {
-      const safeFormData = { ...formData, model: formData.model.toLowerCase() };
+      const safeModel = formData.model.toLowerCase();
+      const safeFormData = {
+        ...formData,
+        model: safeModel,
+        provider: (MODEL_PROVIDER_MAP[safeModel] || formData.provider) as any,
+      };
       const current = calculateCurrentCost(safeFormData);
       setCost(current);
       const bestModel = findBestDowngrade(safeFormData);
@@ -95,7 +117,6 @@ export default function Home() {
     }
   };
 
-  // YAHAN STEP 3 KA FIX HAI (Asli error dikhane ke liye)
   const handleLeadSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!email) return;
@@ -170,16 +191,46 @@ export default function Home() {
                 <select
                   className="w-full p-2 border border-gray-300 rounded-lg text-sm text-gray-800 focus:ring-2 focus:ring-blue-500 focus:outline-none"
                   value={formData.model}
-                  onChange={(e) =>
-                    setFormData({ ...formData, model: e.target.value })
-                  }
+                  onChange={(e) => {
+                    const newModel = e.target.value;
+                    setFormData({
+                      ...formData,
+                      model: newModel,
+                      provider: (MODEL_PROVIDER_MAP[newModel] ||
+                        "openai") as any,
+                    });
+                  }}
                 >
-                  <option value="gpt-4o">GPT-4o</option>
-                  <option value="gpt-4o-mini">GPT-4o Mini</option>
-                  <option value="claude-sonnet-5.5">Claude Sonnet</option>
-                  <option value="claude-haiku-5.5">Claude Haiku</option>
-                  <option value="gemini-2.5-pro">Gemini Pro</option>
-                  <option value="gemini-2.5-flash">Gemini Flash</option>
+                  <option value="gpt-4o">GPT-4o (OpenAI)</option>
+                  <option value="gpt-4o-mini">GPT-4o Mini (OpenAI)</option>
+                  <option value="claude-sonnet-5.5">
+                    Claude Sonnet (Anthropic)
+                  </option>
+                  <option value="claude-haiku-5.5">
+                    Claude Haiku (Anthropic)
+                  </option>
+                  <option value="gemini-2.5-pro">Gemini Pro (Google)</option>
+                  <option value="gemini-2.5-flash">
+                    Gemini Flash (Google)
+                  </option>
+                  <option value="mistral-large-4">
+                    Mistral Large (Mistral)
+                  </option>
+                  <option value="mistral-small-4">
+                    Mistral Small (Mistral)
+                  </option>
+                  <option value="deepseek-v4-pro">
+                    DeepSeek V4 Pro (DeepSeek)
+                  </option>
+                  <option value="deepseek-flash">
+                    DeepSeek Flash (DeepSeek)
+                  </option>
+                  <option value="llama-3.3-70b-versatile">
+                    Llama 3.3 70B (Groq)
+                  </option>
+                  <option value="llama-3.1-8b-instant">
+                    Llama 3.1 8B (Groq)
+                  </option>
                 </select>
               </div>
               <div>

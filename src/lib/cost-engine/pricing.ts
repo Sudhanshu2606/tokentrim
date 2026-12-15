@@ -1,6 +1,3 @@
-// src/lib/cost-engine/pricing.ts
-// All prices USD per 1M tokens. Source: PRICING_SOURCES.md
-
 export interface ModelPricing {
   provider: string;
   model: string;
@@ -95,7 +92,7 @@ export const PRICING: ModelPricing[] = [
     cacheReadPer1M: 0.022,
   },
 
-  // Groq
+  // Groq (open-weight Llama)
   {
     provider: "groq",
     model: "llama-3.1-8b-instant",

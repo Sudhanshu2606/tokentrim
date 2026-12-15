@@ -7,6 +7,16 @@ import {
   calculateOptimizedCost,
 } from "../lib/cost-engine/engine";
 import { WorkloadLine } from "../types/workload";
+import { supabase } from "../lib/db/supabase";
+import {
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  Tooltip,
+  ResponsiveContainer,
+  Cell,
+} from "recharts";
 
 export default function Home() {
   const [aiText, setAiText] = useState("");
@@ -30,28 +40,29 @@ export default function Home() {
   const [recommendedModel, setRecommendedModel] = useState<string | null>(null);
   const [savings, setSavings] = useState<number | null>(null);
 
+  const [email, setEmail] = useState("");
+  const [company, setCompany] = useState("");
+  const [role, setRole] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitted, setSubmitted] = useState(false);
+
   const handleAiIntake = async () => {
     if (!aiText) return;
     setIsAiLoading(true);
     setAiError(null);
-
     try {
       const res = await fetch("/api/intake", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ text: aiText }),
       });
-
       if (!res.ok) throw new Error("AI failed to parse");
-
       const data = await res.json();
-
       if (data.lines && data.lines.length > 0) {
         const firstLine = data.lines[0];
         let safeModel = firstLine.model || "gpt-4o";
         if (safeModel === "gpt-4" || safeModel === "gpt-3.5-turbo")
           safeModel = "gpt-4o";
-
         setFormData({
           ...formData,
           model: safeModel.toLowerCase(),
@@ -84,10 +95,39 @@ export default function Home() {
     }
   };
 
+  // YAHAN STEP 3 KA FIX HAI (Asli error dikhane ke liye)
+  const handleLeadSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!email) return;
+    setIsSubmitting(true);
+    try {
+      const { error } = await supabase
+        .from("leads")
+        .insert([{ email, company, role, monthly_savings: savings }]);
+      if (error) {
+        console.error("Supabase Error Details:", error);
+        throw error;
+      }
+      setSubmitted(true);
+    } catch (err: any) {
+      alert("Failed to save email: " + (err.message || "Unknown error"));
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const chartData =
+    cost !== null && savings !== null
+      ? [
+          { name: "Current", value: cost, fill: "#6b7280" },
+          { name: "Optimized", value: cost - savings, fill: "#10b981" },
+          { name: "Savings", value: savings, fill: "#3b82f6" },
+        ]
+      : [];
+
   return (
     <main className="min-h-screen bg-gradient-to-br from-slate-900 to-slate-800 flex items-center justify-center p-4">
       <div className="bg-white rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden">
-        {/* Header */}
         <div className="bg-blue-600 p-6 text-center">
           <h1 className="text-3xl font-extrabold text-white mb-1">TokenTrim</h1>
           <p className="text-blue-100 text-sm">
@@ -96,9 +136,9 @@ export default function Home() {
         </div>
 
         <div className="p-6">
-          {/* AI INTAKE SECTION */}
+          {/* AI INTAKE */}
           <div className="mb-8 border border-purple-100 bg-purple-50 rounded-xl p-4">
-            <h2 className="text-sm font-bold text-purple-800 mb-2 flex items-center gap-2">
+            <h2 className="text-sm font-bold text-purple-800 mb-2">
               ✨ Option 1: AI Plain-English Intake
             </h2>
             <textarea
@@ -107,9 +147,7 @@ export default function Home() {
               value={aiText}
               onChange={(e) => setAiText(e.target.value)}
             />
-
             {aiError && <p className="text-red-500 text-xs mb-2">{aiError}</p>}
-
             <button
               onClick={handleAiIntake}
               disabled={isAiLoading}
@@ -119,12 +157,11 @@ export default function Home() {
             </button>
           </div>
 
-          {/* MANUAL FORM SECTION */}
+          {/* MANUAL FORM */}
           <div>
-            <h2 className="text-sm font-bold text-gray-800 mb-4 flex items-center gap-2">
+            <h2 className="text-sm font-bold text-gray-800 mb-4">
               📝 Option 2: Manual Form
             </h2>
-
             <div className="grid grid-cols-2 gap-3 mb-4">
               <div>
                 <label className="block text-xs font-medium text-gray-600 mb-1">
@@ -137,18 +174,12 @@ export default function Home() {
                     setFormData({ ...formData, model: e.target.value })
                   }
                 >
-                  <option value="gpt-4o">GPT-4o (OpenAI)</option>
-                  <option value="gpt-4o-mini">GPT-4o Mini (OpenAI)</option>
-                  <option value="claude-sonnet-5.5">
-                    Claude Sonnet (Anthropic)
-                  </option>
-                  <option value="claude-haiku-5.5">
-                    Claude Haiku (Anthropic)
-                  </option>
-                  <option value="gemini-2.5-pro">Gemini Pro (Google)</option>
-                  <option value="gemini-2.5-flash">
-                    Gemini Flash (Google)
-                  </option>
+                  <option value="gpt-4o">GPT-4o</option>
+                  <option value="gpt-4o-mini">GPT-4o Mini</option>
+                  <option value="claude-sonnet-5.5">Claude Sonnet</option>
+                  <option value="claude-haiku-5.5">Claude Haiku</option>
+                  <option value="gemini-2.5-pro">Gemini Pro</option>
+                  <option value="gemini-2.5-flash">Gemini Flash</option>
                 </select>
               </div>
               <div>
@@ -157,7 +188,7 @@ export default function Home() {
                 </label>
                 <input
                   type="number"
-                  className="w-full p-2 border border-gray-300 rounded-lg text-sm text-gray-800 focus:ring-2 focus:ring-blue-500 focus:outline-none"
+                  className="w-full p-2 border border-gray-300 rounded-lg text-sm text-gray-800"
                   value={formData.requestsPerMonth}
                   onChange={(e) =>
                     setFormData({
@@ -172,12 +203,11 @@ export default function Home() {
             <div className="grid grid-cols-2 gap-3 mb-6">
               <div>
                 <label className="block text-xs font-medium text-gray-600 mb-1">
-                  Avg Input Tokens
+                  Input Tokens
                 </label>
                 <input
                   type="number"
-                  className="w-full p-2 border border-gray-300 rounded-lg text-sm text-gray-800 focus:ring-2 focus:ring-blue-500 focus:outline-none"
-                  placeholder="e.g. 1000"
+                  className="w-full p-2 border border-gray-300 rounded-lg text-sm text-gray-800"
                   value={formData.avgInputTokens}
                   onChange={(e) =>
                     setFormData({
@@ -189,12 +219,11 @@ export default function Home() {
               </div>
               <div>
                 <label className="block text-xs font-medium text-gray-600 mb-1">
-                  Avg Output Tokens
+                  Output Tokens
                 </label>
                 <input
                   type="number"
-                  className="w-full p-2 border border-gray-300 rounded-lg text-sm text-gray-800 focus:ring-2 focus:ring-blue-500 focus:outline-none"
-                  placeholder="e.g. 500"
+                  className="w-full p-2 border border-gray-300 rounded-lg text-sm text-gray-800"
                   value={formData.avgOutputTokens}
                   onChange={(e) =>
                     setFormData({
@@ -214,7 +243,7 @@ export default function Home() {
             </button>
           </div>
 
-          {/* RESULTS SECTION */}
+          {/* RESULTS */}
           {cost !== null && savings !== null && recommendedModel && (
             <div className="mt-8 pt-6 border-t border-gray-100">
               <div className="flex justify-between items-center mb-3">
@@ -225,7 +254,7 @@ export default function Home() {
               </div>
 
               <div className="bg-blue-50 rounded-lg p-4 mb-3 border border-blue-100">
-                <p className="text-xs text-blue-600 font-semibold mb-1 uppercase tracking-wide">
+                <p className="text-xs text-blue-600 font-semibold mb-1 uppercase">
                   Recommended Switch
                 </p>
                 <p className="text-sm text-gray-800">
@@ -236,9 +265,8 @@ export default function Home() {
                 </p>
               </div>
 
-              {/* ENHANCED SAVINGS BOX */}
-              <div className="bg-gradient-to-r from-green-500 to-emerald-600 rounded-xl p-6 shadow-lg text-center transform transition hover:scale-[1.02]">
-                <p className="text-green-100 font-semibold mb-1 text-sm uppercase tracking-wider">
+              <div className="bg-gradient-to-r from-green-500 to-emerald-600 rounded-xl p-6 shadow-lg text-center">
+                <p className="text-green-100 font-semibold mb-1 text-sm uppercase">
                   Potential Annual Savings
                 </p>
                 <p className="text-4xl font-extrabold text-white mb-1">
@@ -248,11 +276,83 @@ export default function Home() {
                   (${savings.toFixed(2)} every month)
                 </p>
               </div>
+
+              {/* CHART */}
+              <div className="mt-6 bg-gray-50 p-4 rounded-xl border border-gray-200">
+                <p className="text-xs font-bold text-gray-600 mb-2 uppercase">
+                  Cost Breakdown
+                </p>
+                <div className="h-40 w-full">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart
+                      data={chartData}
+                      margin={{ top: 10, right: 10, left: -20, bottom: 0 }}
+                    >
+                      <XAxis dataKey="name" tick={{ fontSize: 10 }} />
+                      <YAxis tick={{ fontSize: 10 }} />
+                      <Tooltip />
+                      <Bar dataKey="value" radius={[4, 4, 0, 0]}>
+                        {chartData.map((entry, index) => (
+                          <Cell key={`cell-${index}`} fill={entry.fill} />
+                        ))}
+                      </Bar>
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+              </div>
+
+              {/* LEAD CAPTURE */}
+              {!submitted ? (
+                <form
+                  onSubmit={handleLeadSubmit}
+                  className="mt-6 bg-gray-50 p-4 rounded-xl border border-gray-200 space-y-3"
+                >
+                  <p className="text-sm font-bold text-gray-800">
+                    Save your report
+                  </p>
+                  <input
+                    type="email"
+                    placeholder="you@company.com"
+                    required
+                    className="w-full p-2 border rounded-lg text-sm text-black"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                  />
+                  <div className="grid grid-cols-2 gap-2">
+                    <input
+                      type="text"
+                      placeholder="Company (optional)"
+                      className="w-full p-2 border rounded-lg text-sm text-black"
+                      value={company}
+                      onChange={(e) => setCompany(e.target.value)}
+                    />
+                    <input
+                      type="text"
+                      placeholder="Role (optional)"
+                      className="w-full p-2 border rounded-lg text-sm text-black"
+                      value={role}
+                      onChange={(e) => setRole(e.target.value)}
+                    />
+                  </div>
+                  <button
+                    type="submit"
+                    disabled={isSubmitting}
+                    className="w-full bg-gray-900 text-white text-sm font-semibold py-2 rounded-lg hover:bg-black transition"
+                  >
+                    {isSubmitting ? "Saving..." : "Save Report"}
+                  </button>
+                </form>
+              ) : (
+                <div className="mt-6 bg-green-50 p-4 rounded-xl border border-green-200 text-center">
+                  <p className="text-green-800 font-bold text-sm">
+                    ✅ Report saved!
+                  </p>
+                </div>
+              )}
             </div>
           )}
         </div>
 
-        {/* FOOTER / TRUST BLOCK */}
         <div className="bg-gray-50 p-4 border-t border-gray-200 text-center">
           <p className="text-xs text-gray-500">
             Prices sourced from official provider pages. Calculations are

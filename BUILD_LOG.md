@@ -31,3 +31,14 @@ Shipped today: Fixed Supabase API key issue, disabled RLS for the leads table, v
 Learned: Supabase's new publishable keys don't always work with older @supabase/supabase-js clients; legacy anon key was needed. Also, model selection must update provider state to avoid mismatched lookups.<br>
 Stuck on: Shareable report URLs and dynamic OG images.<br>
 Tomorrow: Build the public report page (/report/[id]) with dynamic OG image generation, and add transactional emails via Resend.<br>
+
+## Day 5 - 2026-12-16
+
+Hours worked: 5 <br>
+Shipped today: Added shareable report URL, OG image, Resend email, rate limiting, and spend cap.<br>
+Learned: Next.js 16 removed runtime=edge config; Resend email fails gracefully without blocking report save.<br>
+Stuck on: Supabase URL typo and RLS/key format issues — fixed by reading console errors.<br>
+Tomorrow: Write all markdown files, deploy to Vercel, final checks.<br>
+Wrote all 13 required markdown files, added 8 tests (6 engine + 2 schema), CI workflow, deployed to Vercel, and verified live app.<br>
+Learned: CI needs npm ci + lint + tsc + vitest; Vercel env vars must match .env.local exactly.<br>
+Stuck on: Nothing — ready to submit.<br>

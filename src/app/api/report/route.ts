@@ -1,15 +1,15 @@
-import { NextResponse } from "next/server";
+﻿import { NextResponse } from "next/server";
 import { Resend } from "resend";
-import { supabase } from "@/lib/db/supabase";
-
-const resend = new Resend(process.env.RESEND_API_KEY);
+import { getSupabase } from "@/lib/db/supabase";
 
 export async function POST(req: Request) {
   try {
+    const supabase = getSupabase();
+    const resend = new Resend(process.env.RESEND_API_KEY);
+
     const body = await req.json();
     const { email, report } = body;
 
-    // 1. Report save karo
     const { data, error } = await supabase
       .from("reports")
       .insert([report])
@@ -18,7 +18,6 @@ export async function POST(req: Request) {
 
     if (error) throw error;
 
-    // 2. Email bhejo (agar email diya hai aur key hai)
     if (email && process.env.RESEND_API_KEY) {
       try {
         await resend.emails.send({
@@ -36,16 +35,12 @@ export async function POST(req: Request) {
         });
       } catch (emailErr) {
         console.error("Email failed (report still saved):", emailErr);
-        // Email fail ho toh bhi report save rahe — graceful fallback
       }
     }
 
     return NextResponse.json({ id: data.id });
   } catch (error: any) {
     console.error("Report save error:", error);
-    return NextResponse.json(
-      { error: "Failed to save report" },
-      { status: 500 },
-    );
+    return NextResponse.json({ error: "Failed to save report" }, { status: 500 });
   }
 }

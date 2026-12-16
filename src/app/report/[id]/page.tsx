@@ -1,6 +1,8 @@
 import { supabase } from "../../../lib/db/supabase";
 import { notFound } from "next/navigation";
 
+export const instant = false;
+
 export const metadata = {
   title: "TokenTrim Report",
   description: "See how much you can save on your LLM bill.",

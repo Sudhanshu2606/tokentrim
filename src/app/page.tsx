@@ -117,6 +117,7 @@ export default function Home() {
     }
   };
 
+  // STEP F: Lead submit + Report save + Email bhejo
   const handleLeadSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!email) return;
@@ -125,11 +126,33 @@ export default function Home() {
       const { error } = await supabase
         .from("leads")
         .insert([{ email, company, role, monthly_savings: savings }]);
-      if (error) {
-        console.error("Supabase Error Details:", error);
-        throw error;
-      }
+      if (error) throw error;
+
+      // Report save karo aur email bhejo
+      const res = await fetch("/api/report", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email,
+          report: {
+            model: formData.model,
+            provider: formData.provider,
+            requests_per_month: formData.requestsPerMonth,
+            avg_input_tokens: formData.avgInputTokens,
+            avg_output_tokens: formData.avgOutputTokens,
+            current_cost: cost,
+            optimized_cost: cost! - savings!,
+            monthly_savings: savings,
+            recommended_model: recommendedModel,
+          },
+        }),
+      });
+      const reportData = await res.json();
+
       setSubmitted(true);
+      if (reportData.id) {
+        window.location.href = `/report/${reportData.id}`;
+      }
     } catch (err: any) {
       alert("Failed to save email: " + (err.message || "Unknown error"));
     } finally {

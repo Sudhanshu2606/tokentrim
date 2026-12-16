@@ -24,14 +24,7 @@ export async function POST(req: Request) {
           from: "TokenTrim <onboarding@resend.dev>",
           to: email,
           subject: "Your TokenTrim LLM savings report",
-          html: `
-            <div style="font-family: sans-serif; max-width: 500px;">
-              <h2>Your TokenTrim Report</h2>
-              <p>You can save <strong>$${(report.monthly_savings * 12).toFixed(2)}/year</strong> on your LLM bill by switching to <strong>${report.recommended_model}</strong>.</p>
-              <p><a href="${process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"}/report/${data.id}">View your full report →</a></p>
-              <p style="color:#888;font-size:12px;">TokenTrim by Meterline</p>
-            </div>
-          `,
+          html: `<div style="font-family: sans-serif;"><h2>Your TokenTrim Report</h2><p>You can save <strong>$${(report.monthly_savings * 12).toFixed(2)}/year</strong> by switching to <strong>${report.recommended_model}</strong>.</p><p><a href="${process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"}/report/${data.id}">View your full report</a></p></div>`,
         });
       } catch (emailErr) {
         console.error("Email failed (report still saved):", emailErr);
